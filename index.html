@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peso da Bobina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chão de fábrica, direto, números grandes, legível de luva e com pressa
+   IDEA: a lateral da bobina vista de frente, com a trena medindo do tubete até a borda
+   PICTURE: bobina desenhada em escala real relativa, anéis de filme crescendo com o raio
+   COLOUR and TYPE: azul-filme translúcido sobre grafite/branco, laranja de trena como acento; Barlow Condensed + Barlow
+   LAYOUT: resultado + bobina no topo, campos abaixo, tabela rápida da largura no fim */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f8,#12161b);--card:light-dark(#ffffff,#1b2128);--ink:light-dark(#141a21,#e9eef3);
+--mute:light-dark(#5a6673,#93a0ad);--line:light-dark(#d9dfe5,#2c343d);
+--film:light-dark(#3b8fd9,#5aa9ef);--film2:light-dark(#b9dbf7,#24415d);--tape:#ff8a1f;--core:light-dark(#b98b55,#a57a49)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 40px}
+h1{font:700 clamp(28px,6vw,40px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px;margin-bottom:14px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:8px;background:none;color:var(--mute);font:600 16px Barlow,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--film);color:#fff}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.res,.pic,.form,.tbl{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.res{padding:20px;display:flex;flex-direction:column;justify-content:center}
+.res .lbl{color:var(--mute);font-size:15px}
+.big{font:700 clamp(56px,13vw,96px)/1 "Barlow Condensed",sans-serif;color:var(--film);white-space:nowrap}
+.big small{font-size:.4em;color:var(--ink);margin-left:6px}
+.extra{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.extra b{display:block;font:700 24px "Barlow Condensed",sans-serif;white-space:nowrap}
+.extra span{color:var(--mute);font-size:13px}
+.pic{position:relative;min-height:300px;padding:8px}
+.pic svg{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)}
+.form{margin-top:14px;padding:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+label i{font-style:normal;color:var(--mute);font-weight:400}
+input,select{width:100%;min-height:48px;font:600 18px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--tape);outline-offset:1px}
+.key input{border-color:var(--film);font-size:22px}
+.note{grid-column:1/-1;color:var(--mute);font-size:14px;margin:0}
+.tbl{margin-top:14px;padding:16px 18px}
+.tbl h2{font:700 22px "Barlow Condensed",sans-serif;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.cell{border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:15px;cursor:pointer;background:none;color:var(--ink);min-height:40px;align-items:center;font-family:inherit}
+.cell span{color:var(--mute)}
+.cell.on{border-color:var(--tape);box-shadow:inset 0 0 0 1px var(--tape)}
+.reset{margin-top:12px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;min-height:40px;padding:0 14px;font:500 14px Barlow,sans-serif;cursor:pointer}
+@media(max-width:700px){.top{grid-template-columns:1fr}.pic{min-height:240px;order:2}.form{grid-template-columns:1fr 1fr}}
+@media(max-width:400px){.form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Peso da bobina pelo raio</h1>
+<p class="sub">Raio medido com a trena a partir do tubete, em centímetros.</p>
+
+<div class="tabs" role="group" aria-label="Modo">
+  <button id="mP" aria-pressed="true">Raio → Peso</button>
+  <button id="mR" aria-pressed="false">Peso → Raio</button>
+</div>
+
+<div class="top">
+  <div class="res">
+    <div class="lbl" id="outLbl">Peso estimado</div>
+    <div class="big" id="out">0<small>kg</small></div>
+    <div class="extra">
+      <div><b id="ex1">0</b><span id="ex1l">Raio total (com tubete)</span></div>
+      <div><b id="ex2">0</b><span>Metragem aproximada</span></div>
+    </div>
+  </div>
+  <div class="pic"><svg id="svg" aria-label="Lateral da bobina"></svg></div>
+</div>
+
+<div class="form">
+  <div class="key" id="kR"><label for="raio">Raio na trena <i>(cm)</i></label><input id="raio" inputmode="decimal" value="10"></div>
+  <div class="key" id="kP" hidden><label for="peso">Peso desejado <i>(kg)</i></label><input id="peso" inputmode="decimal" value="50"></div>
+  <div><label for="larg">Largura <i>(cm)</i></label><input id="larg" inputmode="decimal" value="90"></div>
+  <div><label for="esp">Espessura <i>(micras)</i></label><input id="esp" inputmode="decimal" value="40"></div>
+  <div><label for="tub">Diâmetro do tubete <i>(cm)</i></label><input id="tub" inputmode="decimal" value="11"></div>
+  <div><label for="dens">Densidade <i>(g/cm³)</i></label><input id="dens" inputmode="decimal" value="0,95"></div>
+  <div><label for="cam">Tipo de filme</label><select id="cam"><option value="1">Simples (1 camada)</option><option value="2">Tubular (2 camadas)</option></select></div>
+  <p class="note">Padrão: tubete de 11 cm e densidade de 0,95 (próximo da tabela da fábrica). Se a balança der diferente, ajuste a densidade até bater (por exemplo, 0,92 para PEBD puro). A espessura e o tipo de filme só mudam a metragem, não o peso.</p>
+</div>
+
+<div class="tbl">
+  <h2 id="tblT">Tabela rápida</h2>
+  <div class="grid" id="grid"></div>
+  <button class="reset" id="reset">Voltar ao padrão</button>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=['raio','peso','larg','esp','tub','dens','cam'];
+const def={raio:'10',peso:'50',larg:'90',esp:'40',tub:'11',dens:'0,95',cam:'1'};
+let mode='P';
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?n:0};
+const f=(n,d=1)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+try{const s=JSON.parse(localStorage.getItem('bobina2')||'{}');ids.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.mode)mode=s.mode}catch(e){}
+const save=()=>{try{const s={mode};ids.forEach(k=>s[k]=$(k).value);localStorage.setItem('bobina2',JSON.stringify(s))}catch(e){}};
+
+const kf=(L,d)=>Math.PI*d*L/1000; // kg por cm² de área lateral
+const pesoDe=(h,L,rt,d)=>kf(L,d)*((rt+h)**2-rt**2);
+const raioDe=(P,L,rt,d)=>{const k=kf(L,d);return k?Math.sqrt(P/k+rt*rt)-rt:0};
+
+function draw(h,rt){
+  const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const R=rt+h,maxR=Math.max(40,R),cx=W/2,cy=H/2-6,sc=(Math.min(W,H)/2-26)/maxR;
+  const pr=R*sc,pt=rt*sc,rings=Math.min(14,Math.max(2,Math.round(h/2)));
+  let g='';
+  g+=`<circle cx="${cx}" cy="${cy}" r="${pr}" fill="var(--film2)" stroke="var(--film)" stroke-width="2"/>`;
+  for(let i=1;i<rings;i++){const r=pt+(pr-pt)*i/rings;g+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--film)" stroke-opacity=".28"/>`}
+  g+=`<circle cx="${cx}" cy="${cy}" r="${pt}" fill="var(--core)"/><circle cx="${cx}" cy="${cy}" r="${pt*.72}" fill="var(--card)"/>`;
+  const y=cy,x1=cx+pt,x2=cx+pr;
+  if(pr-pt>6){
+    g+=`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--tape)" stroke-width="4" stroke-linecap="round"/>`;
+    g+=`<line x1="${x1}" y1="${y-9}" x2="${x1}" y2="${y+9}" stroke="var(--tape)" stroke-width="3"/><line x1="${x2}" y1="${y-9}" x2="${x2}" y2="${y+9}" stroke="var(--tape)" stroke-width="3"/>`;
+  }
+  g+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="18" fill="var(--tape)">trena: ${f(h,1)} cm</text>`;
+  s.innerHTML=g;
+}
+
+let last={h:0,rt:0};
+function calc(){
+  const L=num($('larg').value),rt=num($('tub').value)/2,d=num($('dens').value),e=num($('esp').value),c=+$('cam').value;
+  let h,P;
+  if(mode==='P'){h=num($('raio').value);P=pesoDe(h,L,rt,d);
+    $('outLbl').textContent='Peso estimado';$('out').innerHTML=`${f(P,P<20?1:0)}<small>kg</small>`;
+    $('ex1').textContent=f(rt+h,1)+' cm';$('ex1l').textContent='Raio total (com tubete)';}
+  else{P=num($('peso').value);h=raioDe(P,L,rt,d);
+    $('outLbl').textContent='Raio na trena';$('out').innerHTML=`${f(h,1)}<small>cm</small>`;
+    $('ex1').textContent=f(rt+h,1)+' cm';$('ex1l').textContent='Raio total (com tubete)';}
+  const kgm=(L/100)*(e/1e6)*(d*1000)*c;
+  $('ex2').textContent=kgm?f(P/kgm,0)+' m':'—';
+  $('tblT').textContent=`Tabela rápida · ${f(L,0)} cm de largura`;
+  let t='';for(let r=2;r<=40;r+=r<16?2:1){const p=pesoDe(r,L,rt,d);
+    t+=`<button class="cell${Math.abs(r-h)<0.5?' on':''}" data-r="${r}"><span>${r} R</span>${f(p,p<10?1:0)}</button>`}
+  $('grid').innerHTML=t;
+  last={h,rt};draw(h,rt);save();
+}
+function setMode(m){mode=m;$('mP').setAttribute('aria-pressed',m==='P');$('mR').setAttribute('aria-pressed',m==='R');$('kR').hidden=m!=='P';$('kP').hidden=m!=='R';calc()}
+$('mP').onclick=()=>setMode('P');$('mR').onclick=()=>setMode('R');
+ids.forEach(k=>$(k).addEventListener('input',calc));
+$('grid').addEventListener('click',ev=>{const b=ev.target.closest('.cell');if(!b)return;$('raio').value=b.dataset.r;setMode('P')});
+$('reset').onclick=()=>{ids.forEach(k=>$(k).value=def[k]);setMode('P')};
+const ro=new ResizeObserver(()=>draw(last.h,last.rt));ro.observe($('svg'));
+setMode(mode);
+}
+</script>
+</body>
+</html>
